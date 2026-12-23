@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18202c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="POS NFC">
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2318202c'/%3E%3Crect x='96' y='64' width='320' height='384' rx='40' fill='%23263142' stroke='%2338bdf8' stroke-width='16'/%3E%3Crect x='128' y='96' width='256' height='128' rx='16' fill='%23f8fafc'/%3E%3Ctext x='256' y='178' font-family='monospace' font-size='64' font-weight='bold' fill='%230f172a' text-anchor='middle'%3EPOS%3C/text%3E%3Ccircle cx='168' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='256' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='344' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='168' cy='364' r='22' fill='%23ef4444'/%3E%3Ccircle cx='256' cy='364' r='22' fill='%23f59e0b'/%3E%3Ccircle cx='344' cy='364' r='22' fill='%2322c55e'/%3E%3C/svg%3E">
+  <link id="pwa-apple-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2318202c'/%3E%3Crect x='96' y='64' width='320' height='384' rx='40' fill='%23263142' stroke='%2338bdf8' stroke-width='16'/%3E%3Crect x='128' y='96' width='256' height='128' rx='16' fill='%23f8fafc'/%3E%3Ctext x='256' y='178' font-family='monospace' font-size='64' font-weight='bold' fill='%230f172a' text-anchor='middle'%3EPOS%3C/text%3E%3Ccircle cx='168' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='256' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='344' cy='284' r='22' fill='%2394a3b8'/%3E%3Ccircle cx='168' cy='364' r='22' fill='%23ef4444'/%3E%3Ccircle cx='256' cy='364' r='22' fill='%23f59e0b'/%3E%3Ccircle cx='344' cy='364' r='22' fill='%2322c55e'/%3E%3C/svg%3E">
+  <link id="pwa-manifest-link" rel="manifest" href='data:application/manifest+json,{"name":"Terminale POS NFC","short_name":"POS NFC","description":"Simulatore di terminale POS contactless con supporto Web NFC","start_url":".","display":"standalone","orientation":"portrait","background_color":"#eef2f6","theme_color":"#18202c"}'>
+  <title>Terminale POS NFC</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --chassis: #18202c;
+      --chassis-edge: #2d3748;
+      --chassis-shadow: rgba(15, 23, 42, 0.35);
+      --screen-bg: #f8fafc;
+      --screen-border: #0f172a;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --key-bg: #263142;
+      --key-border: #38465e;
+      --key-text: #f8fafc;
+      --red: #dc2626;
+      --red-dark: #991b1b;
+      --yellow: #d97706;
+      --yellow-dark: #92400e;
+      --green: #16a34a;
+      --green-dark: #14532d;
+      --accent: #0284c7;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background: radial-gradient(circle at 50% 20%, #f8fafc 0%, var(--bg) 100%);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* POS Terminal Physical Body */
+    .pos-device {
+      width: 100%;
+      max-width: 370px;
+      background: linear-gradient(165deg, #243044 0%, var(--chassis) 65%, #111722 100%);
+      border-radius: 34px;
+      padding: 20px 20px 26px;
+      box-shadow:
+        0 24px 48px var(--chassis-shadow),
+        0 4px 12px rgba(0, 0, 0, 0.25),
+        inset 0 2px 3px rgba(255, 255, 255, 0.14),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.5);
+      border: 2px solid var(--chassis-edge);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+
+    /* Top Contactless Reader Zone */
+    .pos-top-reader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px 2px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .led-strip {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .led.on-blue {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
+    .led.on-green {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .led.on-red {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    /* POS Display Screen */
+    .pos-screen {
+      background: var(--screen-bg);
+      border: 5px solid var(--screen-border);
+      border-radius: 18px;
+      height: 256px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+
+    .nfc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .nfc-badge.ready {
+      background: #dbeafe;
+      color: #0369a1;
+    }
+
+    .nfc-badge.active {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    /* Views inside the screen */
+    .screen-view {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    .screen-view.active {
+      display: flex;
+    }
+
+    /* Idle / Amount Entry View */
+    .view-entry {
+      align-items: stretch;
+      justify-content: space-between;
+      padding: 12px 4px 4px;
+    }
+
+    .entry-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .amount-box {
+      font-family: var(--mono);
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: right;
+      letter-spacing: -0.02em;
+      padding: 10px 0;
+      border-bottom: 2px solid #cbd5e1;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .amount-box.empty {
+      color: #94a3b8;
+    }
+
+    .amount-box.shake {
+      border-color: var(--red);
+      animation: shake 0.3s ease;
+    }
+
+    .entry-hint {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* Waiting for NFC View */
+    .waiting-header {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .waiting-amount {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .nfc-tap-target {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      border: 2px solid #38bdf8;
+      color: #0284c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin: 4px auto 10px;
+      transition: transform 0.15s ease, background 0.15s ease;
+      padding: 0;
+    }
+
+    .nfc-tap-target:hover {
+      background: #bae6fd;
+      transform: scale(1.04);
+    }
+
+    .nfc-tap-target:active {
+      transform: scale(0.96);
+    }
+
+    .nfc-tap-target:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid #38bdf8;
+      opacity: 0;
+      animation: pulse 1.8s infinite ease-out;
+      pointer-events: none;
+    }
+
+    .pulse-ring.delay {
+      animation-delay: 0.9s;
+    }
+
+    .countdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .countdown-timer {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 44px;
+    }
+
+    .waiting-subhint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Result Views (Approved / Timeout / Cancelled) */
+    .status-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .status-icon.success {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-icon.error {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .status-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .status-amount {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: #15803d;
+      margin-bottom: 6px;
+    }
+
+    .status-detail {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .screen-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .screen-btn:hover {
+      background: #f1f5f9;
+    }
+
+    /* Physical Numerical Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .key {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--key-border);
+      background: linear-gradient(180deg, #2e3b4e 0%, var(--key-bg) 100%);
+      color: var(--key-text);
+      box-shadow:
+        0 4px 0 #0f172a,
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+    }
+
+    .key:hover {
+      filter: brightness(1.08);
+    }
+
+    .key:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+
+    .key:focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+
+    .key-sub {
+      font-family: var(--font);
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: #94a3b8;
+      margin-top: -2px;
+    }
+
+    /* Bottom Action Keys (Red, Yellow, Green) */
+    .action-keys {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .key-action {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      height: 52px;
+      gap: 3px;
+    }
+
+    .key-red {
+      background: linear-gradient(180deg, #ef4444 0%, var(--red) 100%);
+      border-color: #f87171;
+      box-shadow: 0 4px 0 var(--red-dark), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .key-red:active {
+      box-shadow: 0 1px 0 var(--red-dark);
+    }
+
+    .key-yellow {
+      background: linear-gradient(180deg, #f59e0b 0%, var(--yellow) 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 0 var(--yellow-dark), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .key-yellow:active {
+      box-shadow: 0 1px 0 var(--yellow-dark);
+    }
+
+    .key-green {
+      background: linear-gradient(180deg, #22c55e 0%, var(--green) 100%);
+      border-color: #4ade80;
+      box-shadow: 0 4px 0 var(--green-dark), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+    .key-green:active {
+      box-shadow: 0 1px 0 var(--green-dark);
+    }
+
+    .action-dot {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="pos-device" aria-label="Terminale POS NFC">
+    <!-- Top Contactless Header & Status LEDs -->
+    <div class="pos-top-reader">
+      <span>POS Contactless</span>
+      <div class="led-strip" aria-hidden="true">
+        <span class="led on-blue" id="led-1"></span>
+        <span class="led" id="led-2"></span>
+        <span class="led" id="led-3"></span>
+        <span class="led" id="led-4"></span>
+      </div>
+    </div>
+
+    <!-- Display Screen -->
+    <section class="pos-screen" aria-live="polite">
+      <div class="screen-statusbar">
+        <span>EUR (€)</span>
+        <span class="nfc-badge" id="nfc-status-badge">NFC</span>
+      </div>
+
+      <!-- STATE 1: Amount Entry -->
+      <div class="screen-view view-entry active" id="view-idle">
+        <div class="entry-label">Inserisci importo</div>
+        <div class="amount-box empty" id="amount-display">€ 0,00</div>
+        <div class="entry-hint">Digita l'importo e premi il tasto verde</div>
+      </div>
+
+      <!-- STATE 2: Waiting for NFC (30s Countdown) -->
+      <div class="screen-view" id="view-waiting">
+        <div class="waiting-header">Avvicina il telefono</div>
+        <div class="waiting-amount" id="waiting-amount-display">€ 0,00</div>
+
+        <button type="button" class="nfc-tap-target" id="simulate-nfc-btn" title="Tocca per simulare l'avvicinamento del secondo telefono NFC">
+          <span class="pulse-ring"></span>
+          <span class="pulse-ring delay"></span>
+          <!-- Contactless Icon -->
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" style="display:none"/>
+            <path d="M6 8.5a6.5 6.5 0 0 1 0 7"/>
+            <path d="M9.5 6a10 10 0 0 1 0 12"/>
+            <path d="M13 3.5a13.5 13.5 0 0 1 0 17"/>
+            <path d="M16.5 1a17 17 0 0 1 0 22"/>
+          </svg>
+        </button>
+
+        <div class="countdown-row">
+          <span>In attesa:</span>
+          <span class="countdown-timer" id="countdown-display">30s</span>
+        </div>
+        <div class="waiting-subhint" id="waiting-subhint">Avvicina il dispositivo NFC o tocca l'icona</div>
+      </div>
+
+      <!-- STATE 3: Approved / Outcome -->
+      <div class="screen-view" id="view-result">
+        <div class="status-icon success" id="result-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="status-title" id="result-title">Operazione Approvata</div>
+        <div class="status-amount" id="result-amount">€ 0,00</div>
+        <div class="status-detail" id="result-detail">OK ricevuto tramite NFC (Simulazione)</div>
+        <button type="button" class="screen-btn" id="new-tx-btn">Nuova operazione</button>
+      </div>
+    </section>
+
+    <!-- Numerical Keypad -->
+    <div class="keypad" role="group" aria-label="Tastierino numerico">
+      <button type="button" class="key" data-digit="1">1<span class="key-sub">&nbsp;</span></button>
+      <button type="button" class="key" data-digit="2">2<span class="key-sub">ABC</span></button>
+      <button type="button" class="key" data-digit="3">3<span class="key-sub">DEF</span></button>
+      <button type="button" class="key" data-digit="4">4<span class="key-sub">GHI</span></button>
+      <button type="button" class="key" data-digit="5">5<span class="key-sub">JKL</span></button>
+      <button type="button" class="key" data-digit="6">6<span class="key-sub">MNO</span></button>
+      <button type="button" class="key" data-digit="7">7<span class="key-sub">PQRS</span></button>
+      <button type="button" class="key" data-digit="8">8<span class="key-sub">TUV</span></button>
+      <button type="button" class="key" data-digit="9">9<span class="key-sub">WXYZ</span></button>
+      <button type="button" class="key" data-digit="00">00</button>
+      <button type="button" class="key" data-digit="0">0</button>
+      <button type="button" class="key" id="key-dot" aria-label="Doppio zero">000</button>
+    </div>
+
+    <!-- POS Action Buttons: Red (Cancel), Yellow (Backspace), Green (Confirm) -->
+    <div class="action-keys">
+      <button type="button" class="key key-action key-red" id="btn-cancel" aria-label="Annulla">
+        <svg class="action-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        Annulla
+      </button>
+      <button type="button" class="key key-action key-yellow" id="btn-clear" aria-label="Correggi">
+        <svg class="action-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"></path>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Corr
+      </button>
+      <button type="button" class="key key-action key-green" id="btn-enter" aria-label="Conferma">
+        <svg class="action-dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+        Invio
+      </button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // State: cents stored as string of digits (max 8 digits -> 999.999,99 €)
+      let rawDigits = "";
+      let mode = "IDLE"; // IDLE | WAITING | RESULT
+      let remainingSeconds = 30;
+      let countdownInterval = null;
+      let nfcAbortController = null;
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      // Play classic POS contactless confirmation beep (approx 2400 Hz)
+      function playPosBeep() {
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(2450, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
+          gain.gain.setValueAtTime(0.25, now + 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } catch (_) {}
+      }
+
+      // DOM elements
+      const amountDisplay = document.getElementById("amount-display");
+      const waitingAmountDisplay = document.getElementById("waiting-amount-display");
+      const countdownDisplay = document.getElementById("countdown-display");
+      const waitingSubhint = document.getElementById("waiting-subhint");
+      const nfcStatusBadge = document.getElementById("nfc-status-badge");
+
+      const viewIdle = document.getElementById("view-idle");
+      const viewWaiting = document.getElementById("view-waiting");
+      const viewResult = document.getElementById("view-result");
+
+      const resultIcon = document.getElementById("result-icon");
+      const resultTitle = document.getElementById("result-title");
+      const resultAmount = document.getElementById("result-amount");
+      const resultDetail = document.getElementById("result-detail");
+
+      const led1 = document.getElementById("led-1");
+      const led2 = document.getElementById("led-2");
+      const led3 = document.getElementById("led-3");
+      const led4 = document.getElementById("led-4");
+
+      const hasWebNFC = "NDEFReader" in window;
+
+      function updateNfcBadge() {
+        if (hasWebNFC) {
+          nfcStatusBadge.textContent = "NFC Pronto";
+          nfcStatusBadge.className = "nfc-badge ready";
+        } else {
+          nfcStatusBadge.textContent = "NFC Sim";
+          nfcStatusBadge.className = "nfc-badge";
+        }
+      }
+
+      updateNfcBadge();
+
+      // Format cents integer into Italian Euro currency string
+      function formatEuro(digitsStr) {
+        const cents = parseInt(digitsStr || "0", 10);
+        const euros = (cents / 100).toLocaleString("it-IT", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        return "€ " + euros;
+      }
+
+      function renderAmount() {
+        const cents = parseInt(rawDigits || "0", 10);
+        amountDisplay.textContent = formatEuro(rawDigits);
+        if (cents === 0) {
+          amountDisplay.classList.add("empty");
+        } else {
+          amountDisplay.classList.remove("empty");
+        }
+      }
+
+      function setLeds(state) {
+        led1.className = "led";
+        led2.className = "led";
+        led3.className = "led";
+        led4.className = "led";
+
+        if (state === "IDLE") {
+          led1.classList.add("on-blue");
+        } else if (state === "WAITING") {
+          led1.classList.add("on-blue");
+          led2.classList.add("on-blue");
+          led3.classList.add("on-blue");
+        } else if (state === "SUCCESS") {
+          led1.classList.add("on-green");
+          led2.classList.add("on-green");
+          led3.classList.add("on-green");
+          led4.classList.add("on-green");
+        } else if (state === "ERROR") {
+          led1.classList.add("on-red");
+          led4.classList.add("on-red");
+        }
+      }
+
+      function showView(viewName) {
+        viewIdle.classList.toggle("active", viewName === "IDLE");
+        viewWaiting.classList.toggle("active", viewName === "WAITING");
+        viewResult.classList.toggle("active", viewName === "RESULT");
+      }
+
+      function appendDigits(str) {
+        if (mode !== "IDLE") return;
+        const next = (rawDigits + str).replace(/^0+/, "");
+        if (next.length > 8) return;
+        rawDigits = next;
+        renderAmount();
+      }
+
+      function backspaceDigit() {
+        if (mode !== "IDLE") return;
+        rawDigits = rawDigits.slice(0, -1);
+        renderAmount();
+      }
+
+      function stopNfcScan() {
+        if (nfcAbortController) {
+          try {
+            nfcAbortController.abort();
+          } catch (_) {}
+          nfcAbortController = null;
+        }
+      }
+
+      function clearTimer() {
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+        }
+      }
+
+      async function startNfcReader() {
+        if (!hasWebNFC) {
+          waitingSubhint.textContent = "Avvicina il telefono (tocca l'icona NFC per simulare)";
+          return;
+        }
+
+        try {
+          nfcAbortController = new AbortController();
+          const ndef = new window.NDEFReader();
+          await ndef.scan({ signal: nfcAbortController.signal });
+          nfcStatusBadge.textContent = "NFC Attivo";
+          nfcStatusBadge.className = "nfc-badge active";
+          waitingSubhint.textContent = "Lettore NFC attivo: avvicina il secondo telefono";
+
+          ndef.onreading = function () {
+            if (mode === "WAITING") {
+              completeTransaction(true, "OK ricevuto tramite NFC");
+            }
+          };
+
+          ndef.onreadingerror = function () {
+            if (mode === "WAITING") {
+              completeTransaction(true, "Segnale NFC rilevato dal dispositivo");
+            }
+          };
+        } catch (_) {
+          waitingSubhint.textContent = "Avvicina il telefono o tocca l'icona NFC per confermare";
+        }
+      }
+
+      function startWaiting() {
+        if (mode !== "IDLE") return;
+        const cents = parseInt(rawDigits || "0", 10);
+        if (cents <= 0) {
+          amountDisplay.classList.remove("shake");
+          void amountDisplay.offsetWidth;
+          amountDisplay.classList.add("shake");
+          return;
+        }
+
+        mode = "WAITING";
+        getAudioContext();
+        remainingSeconds = 30;
+        waitingAmountDisplay.textContent = formatEuro(rawDigits);
+        countdownDisplay.textContent = remainingSeconds + "s";
+
+        setLeds("WAITING");
+        showView("WAITING");
+        startNfcReader();
+
+        clearTimer();
+        countdownInterval = setInterval(function () {
+          remainingSeconds -= 1;
+          countdownDisplay.textContent = remainingSeconds + "s";
+
+          if (remainingSeconds <= 0) {
+            completeTransaction(false, "Tempo scaduto (30s) senza lettura NFC");
+          }
+        }, 1000);
+      }
+
+      function completeTransaction(success, detailMessage) {
+        clearTimer();
+        stopNfcScan();
+        updateNfcBadge();
+        mode = "RESULT";
+
+        if (success) {
+          playPosBeep();
+          setLeds("SUCCESS");
+          resultIcon.className = "status-icon success";
+          resultIcon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          resultTitle.textContent = "Transazione Completata";
+          resultAmount.textContent = formatEuro(rawDigits);
+          resultAmount.style.display = "block";
+          resultDetail.textContent = detailMessage + " • Nessun addebito reale";
+        } else {
+          setLeds("ERROR");
+          resultIcon.className = "status-icon error";
+          resultIcon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+          resultTitle.textContent = "Operazione Annullata";
+          resultAmount.style.display = "none";
+          resultDetail.textContent = detailMessage;
+        }
+
+        showView("RESULT");
+      }
+
+      function resetToIdle() {
+        clearTimer();
+        stopNfcScan();
+        updateNfcBadge();
+        rawDigits = "";
+        mode = "IDLE";
+        renderAmount();
+        setLeds("IDLE");
+        showView("IDLE");
+      }
+
+      // Bind numeric keys
+      document.querySelectorAll("[data-digit]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          appendDigits(btn.getAttribute("data-digit"));
+        });
+      });
+
+      document.getElementById("key-dot").addEventListener("click", function () {
+        appendDigits("000");
+      });
+
+      // Yellow button: Backspace in IDLE
+      document.getElementById("btn-clear").addEventListener("click", function () {
+        backspaceDigit();
+      });
+
+      // Red button: Clear in IDLE, Cancel in WAITING, Reset in RESULT
+      document.getElementById("btn-cancel").addEventListener("click", function () {
+        if (mode === "WAITING") {
+          completeTransaction(false, "Operazione annullata dall'utente");
+        } else {
+          resetToIdle();
+        }
+      });
+
+      // Green button: Confirm amount and start 30s countdown in IDLE, or start new in RESULT
+      document.getElementById("btn-enter").addEventListener("click", function () {
+        if (mode === "IDLE") {
+          startWaiting();
+        } else if (mode === "RESULT") {
+          resetToIdle();
+        }
+      });
+
+      // NFC Tap button (simulates second phone approaching or confirms immediately)
+      document.getElementById("simulate-nfc-btn").addEventListener("click", function () {
+        if (mode === "WAITING") {
+          completeTransaction(true, "OK ricevuto dal secondo telefono via NFC");
+        }
+      });
+
+      document.getElementById("new-tx-btn").addEventListener("click", function () {
+        resetToIdle();
+      });
+
+      // Keyboard support for convenience
+      window.addEventListener("keydown", function (e) {
+        if (e.key >= "0" && e.key <= "9") {
+          appendDigits(e.key);
+        } else if (e.key === "Backspace") {
+          backspaceDigit();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (mode === "IDLE") startWaiting();
+          else if (mode === "RESULT") resetToIdle();
+        } else if (e.key === "Escape") {
+          if (mode === "WAITING") {
+            completeTransaction(false, "Operazione annullata dall'utente");
+          } else {
+            resetToIdle();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
