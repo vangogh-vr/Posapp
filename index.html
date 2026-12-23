@@ -190,6 +190,16 @@
       color: #15803d;
     }
 
+    .nfc-badge.scanning {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .nfc-badge.error {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
     /* Views inside the screen */
     .screen-view {
       display: none;
@@ -326,7 +336,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 240px;
+      max-height: 260px;
       overflow-y: auto;
     }
 
@@ -354,6 +364,13 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--ink);
+    }
+
+    .history-item-device {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      font-family: var(--mono);
     }
 
     .history-item-meta {
@@ -1059,6 +1076,10 @@
           <span id="receipt-txid">#000000</span>
         </div>
         <div class="receipt-row">
+          <span>DISPOSITIVO / UID:</span>
+          <span id="receipt-deviceid">N/D</span>
+        </div>
+        <div class="receipt-row">
           <span>MODALITÀ:</span>
           <span id="receipt-mode-label">CONTACTLESS NFC</span>
         </div>
@@ -1173,6 +1194,7 @@
       const receiptOverlay = document.getElementById("receipt-overlay");
       const receiptDate = document.getElementById("receipt-date");
       const receiptTxid = document.getElementById("receipt-txid");
+      const receiptDeviceid = document.getElementById("receipt-deviceid");
       const receiptAmount = document.getElementById("receipt-amount");
       const receiptModeLabel = document.getElementById("receipt-mode-label");
       const receiptFeedback = document.getElementById("receipt-feedback");
@@ -1183,6 +1205,7 @@
       let lastTxData = {
         dateStr: "",
         txId: "",
+        deviceId: "N/D",
         amountStr: "€ 0,00",
         pinVerified: false
       };
@@ -1291,11 +1314,16 @@
           top.className = "history-item-top";
           top.textContent = item.txId + (item.pinVerified ? " • PIN OK" : " • Contactless");
 
+          const dev = document.createElement("div");
+          dev.className = "history-item-device";
+          dev.textContent = "UID: " + (item.deviceId || "N/D");
+
           const meta = document.createElement("div");
           meta.className = "history-item-meta";
           meta.textContent = item.dateStr;
 
           info.appendChild(top);
+          info.appendChild(dev);
           info.appendChild(meta);
 
           const right = document.createElement("div");
@@ -1313,11 +1341,13 @@
             lastTxData = {
               dateStr: item.dateStr,
               txId: item.txId,
+              deviceId: item.deviceId || "N/D",
               amountStr: item.amountStr,
               pinVerified: !!item.pinVerified
             };
             receiptDate.textContent = lastTxData.dateStr;
             receiptTxid.textContent = lastTxData.txId;
+            if (receiptDeviceid) receiptDeviceid.textContent = lastTxData.deviceId;
             receiptAmount.textContent = lastTxData.amountStr;
             if (receiptModeLabel) {
               receiptModeLabel.textContent = lastTxData.pinVerified ? "CONTACTLESS + PIN" : "CONTACTLESS NFC";
@@ -1384,26 +1414,66 @@
         }
 
         try {
+          nfcStatusBadge.textContent = "Avvio NFC...";
+          nfcStatusBadge.className = "nfc-badge scanning";
+          waitingSubhint.textContent = "Autorizza l'accesso NFC se richiesto da Chrome...";
+
           nfcAbortController = new AbortController();
           const ndef = new window.NDEFReader();
           await ndef.scan({ signal: nfcAbortController.signal });
-          nfcStatusBadge.textContent = "NFC Attivo";
-          nfcStatusBadge.className = "nfc-badge active";
-          waitingSubhint.textContent = "Lettore NFC attivo: avvicina il secondo telefono";
 
-          ndef.onreading = function () {
+          if (mode === "WAITING") {
+            nfcStatusBadge.textContent = "NFC Attivo";
+            nfcStatusBadge.className = "nfc-badge active";
+            waitingSubhint.textContent = "Lettore NFC attivo: avvicina il secondo telefono";
+          }
+
+          ndef.onreading = function (event) {
             if (mode === "WAITING") {
-              completeTransaction(true, "OK ricevuto tramite NFC");
+              let detectedId = "";
+              if (event && event.serialNumber) {
+                detectedId = event.serialNumber.toUpperCase();
+              }
+              if (event && event.message && event.message.records) {
+                try {
+                  for (const rec of event.message.records) {
+                    if (rec.recordType === "text" && rec.data) {
+                      const txt = new TextDecoder().decode(rec.data).trim();
+                      if (txt) {
+                        detectedId = detectedId ? detectedId + " (" + txt.slice(0, 18) + ")" : txt.slice(0, 24);
+                        break;
+                      }
+                    }
+                  }
+                } catch (_) {}
+              }
+              if (!detectedId) {
+                detectedId = "NFC-TAG-RILEVATO";
+              }
+              completeTransaction(true, "OK ricevuto tramite NFC", detectedId);
             }
           };
 
           ndef.onreadingerror = function () {
             if (mode === "WAITING") {
-              completeTransaction(true, "Segnale NFC rilevato dal dispositivo");
+              completeTransaction(true, "Segnale NFC rilevato dal dispositivo", "HCE-RANDOM-UID (Smartphone)");
             }
           };
-        } catch (_) {
-          waitingSubhint.textContent = "Avvicina il telefono o tocca l'icona NFC per confermare";
+        } catch (err) {
+          const errName = err && err.name ? err.name : "";
+          if (errName === "NotAllowedError") {
+            nfcStatusBadge.textContent = "NFC Bloccato";
+            nfcStatusBadge.className = "nfc-badge error";
+            waitingSubhint.textContent = "Permesso NFC negato su Chrome (tocca l'icona per simulare)";
+          } else if (errName === "NotSupportedError" || errName === "NotReadableError") {
+            nfcStatusBadge.textContent = "NFC Spento";
+            nfcStatusBadge.className = "nfc-badge error";
+            waitingSubhint.textContent = "Attiva l'NFC nelle impostazioni Android o tocca l'icona";
+          } else {
+            nfcStatusBadge.textContent = "NFC Errore";
+            nfcStatusBadge.className = "nfc-badge error";
+            waitingSubhint.textContent = "Tocca l'icona NFC centrale per riattivare o simulare";
+          }
         }
       }
 
@@ -1439,7 +1509,6 @@
           return;
         }
 
-        // For amounts > € 50,00 (5000 cents), require 5-digit PIN entry first
         if (cents > 5000) {
           mode = "PIN";
           pinDigits = "";
@@ -1467,7 +1536,7 @@
         beginNfcWaiting();
       }
 
-      function completeTransaction(success, detailMessage) {
+      function completeTransaction(success, detailMessage, detectedDeviceId) {
         clearTimer();
         stopNfcScan();
         updateNfcBadge();
@@ -1487,14 +1556,17 @@
           const now = new Date();
           const cents = parseInt(rawDigits || "0", 10);
           const pinUsed = cents > 5000 && pinDigits.length === 5;
+          const devId = detectedDeviceId || ("SIM-DEV-" + Math.floor(1000 + Math.random() * 9000));
           lastTxData = {
             dateStr: now.toLocaleDateString("it-IT") + " " + now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
             txId: "#" + Math.floor(100000 + Math.random() * 900000),
+            deviceId: devId,
             amountStr: formatEuro(rawDigits),
             pinVerified: pinUsed
           };
           receiptDate.textContent = lastTxData.dateStr;
           receiptTxid.textContent = lastTxData.txId;
+          if (receiptDeviceid) receiptDeviceid.textContent = lastTxData.deviceId;
           receiptAmount.textContent = lastTxData.amountStr;
           if (receiptModeLabel) {
             receiptModeLabel.textContent = pinUsed ? "CONTACTLESS + PIN" : "CONTACTLESS NFC";
@@ -1570,7 +1642,7 @@
       // NFC Tap button (simulates second phone approaching or confirms immediately)
       document.getElementById("simulate-nfc-btn").addEventListener("click", function () {
         if (mode === "WAITING") {
-          completeTransaction(true, "OK ricevuto dal secondo telefono via NFC");
+          completeTransaction(true, "OK ricevuto dal secondo telefono via NFC", "SIM-DEV-" + Math.floor(1000 + Math.random() * 9000));
         }
       });
 
