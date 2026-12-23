@@ -87,6 +87,31 @@
       text-transform: uppercase;
     }
 
+    .top-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fullscreen-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+
+    .fullscreen-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
     .led-strip {
       display: flex;
       gap: 8px;
@@ -497,11 +522,19 @@
     <!-- Top Contactless Header & Status LEDs -->
     <div class="pos-top-reader">
       <span>POS Contactless</span>
-      <div class="led-strip" aria-hidden="true">
-        <span class="led on-blue" id="led-1"></span>
-        <span class="led" id="led-2"></span>
-        <span class="led" id="led-3"></span>
-        <span class="led" id="led-4"></span>
+      <div class="top-right-controls">
+        <button type="button" class="fullscreen-btn" id="fullscreen-btn" title="Attiva o disattiva schermo intero">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span>Schermo intero</span>
+        </button>
+        <div class="led-strip" aria-hidden="true">
+          <span class="led on-blue" id="led-1"></span>
+          <span class="led" id="led-2"></span>
+          <span class="led" id="led-3"></span>
+          <span class="led" id="led-4"></span>
+        </div>
       </div>
     </div>
 
@@ -905,6 +938,103 @@
       document.getElementById("new-tx-btn").addEventListener("click", function () {
         resetToIdle();
       });
+
+      // Fullscreen toggle button (works immediately even when opened as a Chrome shortcut)
+      const fullscreenBtn = document.getElementById("fullscreen-btn");
+      if (fullscreenBtn) {
+        fullscreenBtn.addEventListener("click", function () {
+          try {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen().catch(function () {});
+            } else if (document.exitFullscreen) {
+              document.exitFullscreen().catch(function () {});
+            }
+          } catch (_) {}
+        });
+      }
+
+      // Generate PNG icons (192x192 & 512x512) and absolute-URL Web App Manifest at runtime
+      // so Chrome Android satisfies strict PWA installability criteria
+      (function setupInstallablePwaManifest() {
+        try {
+          function createPosIconPng(size) {
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const s = size / 512;
+
+            ctx.fillStyle = "#18202c";
+            ctx.beginPath();
+            ctx.roundRect(0, 0, size, size, 112 * s);
+            ctx.fill();
+
+            ctx.fillStyle = "#263142";
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 16 * s;
+            ctx.beginPath();
+            ctx.roundRect(96 * s, 64 * s, 320 * s, 384 * s, 40 * s);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.beginPath();
+            ctx.roundRect(128 * s, 96 * s, 256 * s, 128 * s, 16 * s);
+            ctx.fill();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold " + Math.round(64 * s) + "px monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("POS", 256 * s, 162 * s);
+
+            const dots = [
+              [168, 284, "#94a3b8"], [256, 284, "#94a3b8"], [344, 284, "#94a3b8"],
+              [168, 364, "#ef4444"], [256, 364, "#f59e0b"], [344, 364, "#22c55e"]
+            ];
+            dots.forEach(function (d) {
+              ctx.fillStyle = d[2];
+              ctx.beginPath();
+              ctx.arc(d[0] * s, d[1] * s, 22 * s, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            return canvas.toDataURL("image/png");
+          }
+
+          const icon192 = createPosIconPng(192);
+          const icon512 = createPosIconPng(512);
+          const startUrl = window.location.href.split("#")[0];
+
+          const manifestObj = {
+            id: startUrl,
+            name: "Terminale POS NFC",
+            short_name: "POS NFC",
+            description: "Simulatore di terminale POS contactless con supporto Web NFC",
+            start_url: startUrl,
+            scope: startUrl.substring(0, startUrl.lastIndexOf("/") + 1) || startUrl,
+            display: "standalone",
+            orientation: "portrait",
+            background_color: "#eef2f6",
+            theme_color: "#18202c",
+            icons: [
+              { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+              { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+            ]
+          };
+
+          const manifestLink = document.getElementById("pwa-manifest-link");
+          if (manifestLink) {
+            manifestLink.setAttribute(
+              "href",
+              "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj))
+            );
+          }
+
+          const appleIcon = document.getElementById("pwa-apple-icon-link");
+          if (appleIcon) appleIcon.setAttribute("href", icon192);
+        } catch (_) {}
+      })();
 
       // Keyboard support for convenience
       window.addEventListener("keydown", function (e) {
