@@ -396,6 +396,204 @@
       background: #f1f5f9;
     }
 
+    .screen-btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .screen-btn-primary:hover {
+      background: #0369a1;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    /* Virtual Receipt Modal (PDF Layout + Print/Share/NFC Write) */
+    .receipt-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .receipt-overlay.open {
+      display: flex;
+    }
+
+    .receipt-modal {
+      width: 100%;
+      max-width: 360px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      padding: 18px;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .receipt-paper {
+      background: #fffdf9;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 16px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #1e293b;
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .receipt-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .receipt-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 700;
+      border-top: 1px dashed #cbd5e1;
+      border-bottom: 1px dashed #cbd5e1;
+      padding: 8px 0;
+      margin: 10px 0;
+    }
+
+    .receipt-status {
+      text-align: center;
+      font-weight: 700;
+      color: #15803d;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    .receipt-footer-note {
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .receipt-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .receipt-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .receipt-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .receipt-btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .receipt-btn-primary:hover {
+      background: #0369a1;
+    }
+
+    .receipt-btn-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+
+    .receipt-btn-green:hover {
+      background: #15803d;
+    }
+
+    .receipt-feedback {
+      font-size: 11px;
+      text-align: center;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 6px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .receipt-feedback.visible {
+      display: block;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .pos-device,
+      .receipt-controls,
+      .receipt-feedback {
+        display: none !important;
+      }
+      .receipt-overlay {
+        position: static;
+        display: block !important;
+        background: none;
+        padding: 0;
+      }
+      .receipt-modal {
+        box-shadow: none;
+        max-width: 100%;
+        padding: 0;
+      }
+      .receipt-paper {
+        border: 1px solid #000000;
+      }
+    }
+
     /* Physical Numerical Keypad */
     .keypad {
       display: grid;
@@ -587,7 +785,10 @@
         <div class="status-title" id="result-title">Operazione Approvata</div>
         <div class="status-amount" id="result-amount">€ 0,00</div>
         <div class="status-detail" id="result-detail">OK ricevuto tramite NFC (Simulazione)</div>
-        <button type="button" class="screen-btn" id="new-tx-btn">Nuova operazione</button>
+        <div class="result-actions">
+          <button type="button" class="screen-btn screen-btn-primary" id="open-receipt-btn">Stampa Ricevuta</button>
+          <button type="button" class="screen-btn" id="new-tx-btn">Nuova operazione</button>
+        </div>
       </div>
     </section>
 
@@ -631,6 +832,53 @@
       </button>
     </div>
   </main>
+
+  <!-- Virtual Receipt Modal (PDF Layout & Send to Second Phone) -->
+  <div class="receipt-overlay" id="receipt-overlay" role="dialog" aria-modal="true" aria-labelledby="receipt-dialog-title">
+    <div class="receipt-modal">
+      <div class="receipt-paper" id="receipt-paper">
+        <div class="receipt-header">
+          <div class="receipt-title" id="receipt-dialog-title">RICEVUTA POS CONTACTLESS</div>
+          <div class="receipt-sub">Simulazione Terminale NFC</div>
+        </div>
+        <div class="receipt-row">
+          <span>DATA / ORA:</span>
+          <span id="receipt-date">--/--/---- --:--</span>
+        </div>
+        <div class="receipt-row">
+          <span>ID OPERAZIONE:</span>
+          <span id="receipt-txid">#000000</span>
+        </div>
+        <div class="receipt-row">
+          <span>MODALITÀ:</span>
+          <span>CONTACTLESS NFC</span>
+        </div>
+        <div class="receipt-total">
+          <span>IMPORTO</span>
+          <span id="receipt-amount">€ 0,00</span>
+        </div>
+        <div class="receipt-status">TRANSAZIONE APPROVATA</div>
+        <div class="receipt-footer-note">Documento di simulazione • Nessun addebito reale</div>
+      </div>
+
+      <div class="receipt-feedback" id="receipt-feedback" aria-live="polite"></div>
+
+      <div class="receipt-controls">
+        <button type="button" class="receipt-btn receipt-btn-green" id="send-nfc-receipt-btn">
+          Invia ricevuta via NFC al 2° telefono
+        </button>
+        <button type="button" class="receipt-btn receipt-btn-primary" id="share-receipt-btn">
+          Invia / Condividi al 2° telefono
+        </button>
+        <button type="button" class="receipt-btn" id="print-pdf-btn">
+          Salva PDF / Stampa
+        </button>
+        <button type="button" class="receipt-btn" id="close-receipt-btn">
+          Chiudi ricevuta
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -696,6 +944,19 @@
       const resultTitle = document.getElementById("result-title");
       const resultAmount = document.getElementById("result-amount");
       const resultDetail = document.getElementById("result-detail");
+      const openReceiptBtn = document.getElementById("open-receipt-btn");
+
+      const receiptOverlay = document.getElementById("receipt-overlay");
+      const receiptDate = document.getElementById("receipt-date");
+      const receiptTxid = document.getElementById("receipt-txid");
+      const receiptAmount = document.getElementById("receipt-amount");
+      const receiptFeedback = document.getElementById("receipt-feedback");
+
+      let lastTxData = {
+        dateStr: "",
+        txId: "",
+        amountStr: "€ 0,00"
+      };
 
       const led1 = document.getElementById("led-1");
       const led2 = document.getElementById("led-2");
@@ -871,6 +1132,17 @@
           resultAmount.textContent = formatEuro(rawDigits);
           resultAmount.style.display = "block";
           resultDetail.textContent = detailMessage + " • Nessun addebito reale";
+          if (openReceiptBtn) openReceiptBtn.style.display = "inline-block";
+
+          const now = new Date();
+          lastTxData = {
+            dateStr: now.toLocaleDateString("it-IT") + " " + now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+            txId: "#" + Math.floor(100000 + Math.random() * 900000),
+            amountStr: formatEuro(rawDigits)
+          };
+          receiptDate.textContent = lastTxData.dateStr;
+          receiptTxid.textContent = lastTxData.txId;
+          receiptAmount.textContent = lastTxData.amountStr;
         } else {
           setLeds("ERROR");
           resultIcon.className = "status-icon error";
@@ -878,6 +1150,7 @@
           resultTitle.textContent = "Operazione Annullata";
           resultAmount.style.display = "none";
           resultDetail.textContent = detailMessage;
+          if (openReceiptBtn) openReceiptBtn.style.display = "none";
         }
 
         showView("RESULT");
@@ -937,6 +1210,182 @@
 
       document.getElementById("new-tx-btn").addEventListener("click", function () {
         resetToIdle();
+      });
+
+      function showReceiptFeedback(msg) {
+        if (!receiptFeedback) return;
+        receiptFeedback.textContent = msg;
+        receiptFeedback.classList.add("visible");
+      }
+
+      if (openReceiptBtn) {
+        openReceiptBtn.addEventListener("click", function () {
+          receiptFeedback.classList.remove("visible");
+          receiptOverlay.classList.add("open");
+        });
+      }
+
+      document.getElementById("close-receipt-btn").addEventListener("click", function () {
+        receiptOverlay.classList.remove("open");
+      });
+
+      document.getElementById("print-pdf-btn").addEventListener("click", function () {
+        try {
+          window.print();
+        } catch (_) {}
+      });
+
+      // Build a high-res PNG image of the virtual receipt for direct sharing to the second phone
+      function createReceiptImageBlob() {
+        return new Promise(function (resolve) {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = 600;
+            canvas.height = 760;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#fffdf9";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.textAlign = "center";
+            ctx.font = "bold 28px monospace";
+            ctx.fillText("RICEVUTA POS CONTACTLESS", 300, 95);
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "20px monospace";
+            ctx.fillText("Simulazione Terminale NFC", 300, 130);
+
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(60, 165);
+            ctx.lineTo(540, 165);
+            ctx.stroke();
+
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "22px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText("DATA / ORA:", 60, 225);
+            ctx.textAlign = "right";
+            ctx.fillText(lastTxData.dateStr, 540, 225);
+
+            ctx.textAlign = "left";
+            ctx.fillText("ID OPERAZIONE:", 60, 275);
+            ctx.textAlign = "right";
+            ctx.fillText(lastTxData.txId, 540, 275);
+
+            ctx.textAlign = "left";
+            ctx.fillText("MODALITÀ:", 60, 325);
+            ctx.textAlign = "right";
+            ctx.fillText("CONTACTLESS NFC", 540, 325);
+
+            ctx.beginPath();
+            ctx.moveTo(60, 375);
+            ctx.lineTo(540, 375);
+            ctx.moveTo(60, 465);
+            ctx.lineTo(540, 465);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 34px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText("IMPORTO", 60, 432);
+            ctx.textAlign = "right";
+            ctx.fillText(lastTxData.amountStr, 540, 432);
+
+            ctx.fillStyle = "#15803d";
+            ctx.font = "bold 26px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("TRANSAZIONE APPROVATA", 300, 545);
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "18px monospace";
+            ctx.fillText("Documento di simulazione • Nessun addebito reale", 300, 670);
+
+            canvas.toBlob(function (blob) {
+              resolve(blob);
+            }, "image/png");
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      // Send receipt via Web NFC (NDEFReader.write) to the second phone/tag
+      document.getElementById("send-nfc-receipt-btn").addEventListener("click", async function () {
+        const receiptText =
+          "RICEVUTA POS CONTACTLESS\n" +
+          "Data: " + lastTxData.dateStr + "\n" +
+          "Operazione: " + lastTxData.txId + "\n" +
+          "Importo: " + lastTxData.amountStr + "\n" +
+          "Stato: TRANSAZIONE APPROVATA (Simulazione)";
+
+        if (!("NDEFReader" in window)) {
+          showReceiptFeedback("Web NFC non disponibile su questo browser. Usa 'Invia / Condividi al 2° telefono'.");
+          return;
+        }
+
+        try {
+          showReceiptFeedback("Avvicina ora il 2° telefono/tag NFC per inviare la ricevuta...");
+          const ndef = new window.NDEFReader();
+          await ndef.write({
+            records: [{ recordType: "text", data: receiptText }]
+          });
+          playPosBeep();
+          showReceiptFeedback("Ricevuta inviata con successo tramite NFC!");
+        } catch (_) {
+          showReceiptFeedback("Scrittura NFC non riuscita o annullata. Puoi usare 'Invia / Condividi al 2° telefono'.");
+        }
+      });
+
+      // Share receipt file/text to the second phone via native Android Share Sheet (Quick Share, WhatsApp, Bluetooth, Email)
+      document.getElementById("share-receipt-btn").addEventListener("click", async function () {
+        const receiptText =
+          "RICEVUTA POS CONTACTLESS\n" +
+          "Data/Ora: " + lastTxData.dateStr + "\n" +
+          "ID Operazione: " + lastTxData.txId + "\n" +
+          "Importo: " + lastTxData.amountStr + "\n" +
+          "Esito: TRANSAZIONE APPROVATA (Simulazione)";
+
+        try {
+          const blob = await createReceiptImageBlob();
+          if (blob && navigator.canShare) {
+            const file = new File([blob], "ricevuta-pos-" + lastTxData.txId.replace("#", "") + ".png", { type: "image/png" });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: "Ricevuta POS " + lastTxData.amountStr,
+                text: receiptText,
+                files: [file]
+              });
+              showReceiptFeedback("Ricevuta condivisa con il 2° dispositivo.");
+              return;
+            }
+          }
+          if (navigator.share) {
+            await navigator.share({
+              title: "Ricevuta POS " + lastTxData.amountStr,
+              text: receiptText
+            });
+            showReceiptFeedback("Ricevuta condivisa con il 2° dispositivo.");
+            return;
+          }
+        } catch (_) {}
+
+        try {
+          await navigator.clipboard.writeText(receiptText);
+          showReceiptFeedback("Testo della ricevuta copiato negli appunti.");
+        } catch (_) {
+          showReceiptFeedback("Usa 'Salva PDF / Stampa' per esportare la ricevuta.");
+        }
       });
 
       // Fullscreen toggle button (works immediately even when opened as a Chrome shortcut)
